@@ -12,10 +12,11 @@ This guide is for AI agents (like me) and developers who are tasked with maintai
 *   **Box Data**: Any changes to the tree walker must preserve the `box` model calculation, as the `click` and `hover` commands rely on these coordinates.
 
 ## 3. Interaction Protocol
-*   **Adaptive Lens (Zoom)**: Use `simo snap <id> --ref <ref>` to dive into complex subtrees. This bypasses the global `MAX_DEPTH` and performs a high-resolution walk (Depth 100) on the target.
-*   **Grid-Strike**: Use `simo grid <id> <grid_ref> "Column Name"` for massive datasets. This iterates row-by-row with human-like pacing and semantic matching.
-*   **Verified Clicks**: Always prefer `simo click <id> <ref> --verify` for mission-critical interactions. This re-scans the AXTree to confirm the state actually changed.
-*   **Scrolling**: If an element is off-screen, use `simo scroll <id> <delta>` to bring it into the viewport before clicking.
+*   **Tab Resolution**: `[tab]` is optional in every command — resolve by raw Chrome ID (>1000), 1-based index, domain slug (`instagram`, `instagram:2`), or unique fuzzy substring. Pin a session tab with `simo use`. Ambiguous selectors fail with candidate lists; Simo never guesses (engine lives in `tabs.go`).
+*   **Adaptive Lens (Zoom)**: Use `simo snap [tab] --ref <ref>` to dive into complex subtrees. This bypasses the global `MAX_DEPTH` and performs a high-resolution walk (Depth 100) on the target.
+*   **Grid-Strike**: Use `simo grid [tab] <grid_ref> "Column Name"` for massive datasets. This iterates row-by-row with human-like pacing and semantic matching.
+*   **Verified Clicks**: Always prefer `simo click [tab] <ref> --verify` for mission-critical interactions. This re-scans the AXTree to confirm the state actually changed.
+*   **Scrolling**: If an element is off-screen, use `simo scroll [tab] <delta>` to bring it into the viewport before clicking.
 
 ## 4. Debugging the Relay
 *   If commands are timing out, check the relay.log in the ~/.simo directory.
@@ -24,7 +25,7 @@ This guide is for AI agents (like me) and developers who are tasked with maintai
 
 ## 5. Coding Standards
 *   **ES Modules**: The extension uses standard ES Modules (`import/export`). 
-*   **Go Synchronization**: If you modify client logic or server protocols, you MUST also update `main.go`, `relay.go`, or `client.go` and run `go build -o simo main.go` to keep the binary in sync.
+*   **Go Synchronization**: If you modify client logic or server protocols, you MUST also update `main.go`, `relay.go`, `client.go`, or `tabs.go` and run `go build -o simo .` to keep the binary in sync.
 
 ## 6. Roadmap (Deferred Skills)
 

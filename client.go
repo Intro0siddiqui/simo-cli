@@ -45,35 +45,42 @@ func sendCommand(port int, msg map[string]interface{}) (map[string]interface{}, 
 }
 
 func renderTabs(data map[string]interface{}) {
-	tabsRaw, ok := data["tabs"].([]interface{})
-	if !ok {
-		tabsRaw = []interface{}{}
-	}
-	
-	fmt.Printf("\n%s\n\n", color.New(color.Bold).Sprintf("Active Tabs (%d)", len(tabsRaw)))
-	
-	for _, raw := range tabsRaw {
-		tab, ok := raw.(map[string]interface{})
-		if !ok {
-			continue
-		}
-		
-		id := int(tab["id"].(float64))
-		title := tab["title"].(string)
-		url := tab["url"].(string)
-		active := tab["active"].(bool)
+	renderTabList(tabInfosFromData(data))
+}
+
+// renderTabList prints an indexed, domain-tagged tab roster:
+//
+//	  [1] instagram       Instagram • Messages  (ID 154038208)
+//	      https://www.instagram.com/direct/inbox/
+func renderTabList(tabs []TabInfo) {
+	pinnedID, _ := getPinnedTab()
+
+	fmt.Printf("\n%s\n\n", color.New(color.Bold).Sprintf("Active Tabs (%d)", len(tabs)))
+
+	for _, t := range tabs {
+		idxStr := color.New(color.FgCyan, color.Bold).Sprintf("[%d]", t.Index)
 
 		marker := color.New(color.Faint).Sprint("○")
-		if active {
+		if t.Active {
 			marker = color.New(color.FgYellow).Sprint("●")
 		}
 
-		idStr := color.New(color.Bold).Sprintf("%d", id)
-		urlStr := color.New(color.Faint).Sprint(url)
+		pinMarker := " "
+		if t.ID == pinnedID {
+			pinMarker = color.New(color.FgMagenta, color.Bold).Sprint("★")
+		}
 
-		fmt.Printf("  %s  %s - %s\n", marker, idStr, title)
-		fmt.Printf("      %s\n", urlStr)
+		slugStr := color.New(color.FgGreen, color.Bold).Sprintf("%-14s", t.Slug)
+		idStr := color.New(color.Faint).Sprintf("(ID %d)", t.ID)
+		urlStr := color.New(color.Faint).Sprint(t.URL)
+
+		fmt.Printf("  %s %s %s %s %s\n", idxStr, pinMarker, marker, slugStr, color.New(color.Bold).Sprint(t.Title))
+		fmt.Printf("        %s  %s\n", urlStr, idStr)
 	}
+	fmt.Println()
+	color.New(color.Faint).Println("Legend: ● active tab | ★ pinned session tab (simo use)")
+	color.New(color.Faint).Println("Tip: target tabs by domain tag ('simo snap instagram'), index ('simo snap 1'),")
+	color.New(color.Faint).Println("     pinned tab ('simo use 1'), or omit for the active tab ('simo snap').")
 	fmt.Println()
 }
 
@@ -97,8 +104,9 @@ func runClientStatus(port int, isJSON bool) {
 	}
 	
 	if isJSON {
-		bytes, _ := json.MarshalIndent(data, "", "  ")
-		fmt.Println(string(bytes))
+		tabs := tabInfosFromData(data)
+		out, _ := json.MarshalIndent(map[string]interface{}{"count": len(tabs), "tabs": tabs}, "", "  ")
+		fmt.Println(string(out))
 	} else {
 		renderTabs(data)
 	}
@@ -129,6 +137,13 @@ func runClientOpen(port int, url string) {
 	}
 	if res["status"] == "success" {
 		color.Green("Opening new tab: %s\n", url)
+		// Auto-pin the newly opened tab as the session default.
+		if idF, ok := res["tabId"].(float64); ok {
+			newTabID := int(idF)
+			if err := setPinnedTab(newTabID); err == nil {
+				color.Cyan("[Simo] Pinned new tab (ID %d) as the session default.\n", newTabID)
+			}
+		}
 	} else {
 		color.Red("Error: %v\n", res["message"])
 	}
