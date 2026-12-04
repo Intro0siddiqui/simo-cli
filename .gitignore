@@ -1,7 +1,11 @@
-.venv/
-__pycache__/
-*.png
-!extension/icon.png
-*.log
-.DS_Store
-node_modules/
+# Compiled binaries
+simo
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Debug snapshot dumps
+snapshot*.txt
+snap_*.txt
+quiz_snap_test*.txt
